@@ -1,0 +1,6 @@
+{
+  "name": "AI Study Buddy",
+  "description": "Upload PDFs or study notes to extract clean text, generate summaries, Anki-ready flashcards, adaptive quizzes, weak-topic drills, and citation-backed RAG answers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

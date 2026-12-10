@@ -1,0 +1,209 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudySet(data, setId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'sourceType', 'difficulty', 'cleanedText',
+          'chunkCount', 'chunks', 'summary', 'flashcards', 'quizQuestions',
+          'knownFlashcardIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'sourceType', 'difficulty', 'cleanedText',
+          'chunkCount', 'chunks', 'summary', 'flashcards', 'quizQuestions',
+          'knownFlashcardIds', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == setId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.sourceType is string && data.sourceType in ['pdf', 'text', 'ocr', 'sample']
+        && data.difficulty is string && data.difficulty in ['easy', 'medium', 'hard']
+        && data.cleanedText is string && data.cleanedText.size() >= 1 && data.cleanedText.size() <= 80000
+        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 50
+        && data.chunks is list && data.chunks.size() <= 50
+        && (data.chunks.size() == 0 || data.chunks[0] is map)
+        && data.summary is map
+        && data.flashcards is list && data.flashcards.size() <= 30
+        && (data.flashcards.size() == 0 || data.flashcards[0] is map)
+        && data.quizQuestions is list && data.quizQuestions.size() <= 30
+        && (data.quizQuestions.size() == 0 || data.quizQuestions[0] is map)
+        && data.knownFlashcardIds is list && data.knownFlashcardIds.size() <= 30
+        && (data.knownFlashcardIds.size() == 0 || data.knownFlashcardIds[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeakTopic(data, topicId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'studySetId', 'studySetTitle', 'topic', 'question',
+          'correctAnswer', 'userAnswer', 'explanation', 'missCount', 'resolved',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'studySetId', 'studySetTitle', 'topic', 'question',
+          'correctAnswer', 'userAnswer', 'explanation', 'missCount', 'resolved',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == topicId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && isValidId(data.studySetId)
+        && data.studySetTitle is string && data.studySetTitle.size() >= 1 && data.studySetTitle.size() <= 160
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 160
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 1000
+        && data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 500
+        && data.userAnswer is string && data.userAnswer.size() <= 500
+        && data.explanation is string && data.explanation.size() <= 1500
+        && data.missCount is int && data.missCount >= 1 && data.missCount <= 999
+        && data.resolved is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionRating(data, ratingId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'studySetId', 'questionId', 'questionText',
+          'rating', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'studySetId', 'questionId', 'questionText',
+          'rating', 'note', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == ratingId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && isValidId(data.studySetId)
+        && data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 128
+        && data.questionText is string && data.questionText.size() >= 1 && data.questionText.size() <= 1000
+        && data.rating is string && data.rating in ['accurate', 'partial', 'inaccurate']
+        && data.note is string && data.note.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(existing().uid)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /studySets/{setId} {
+      allow get: if isValidId(setId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(setId)
+        && isValidStudySet(incoming(), setId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(setId)
+        && isOwner(existing().ownerId)
+        && isValidStudySet(incoming(), setId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['knownFlashcardIds', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['difficulty', 'flashcards', 'quizQuestions', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+        );
+      allow delete: if isValidId(setId) && isOwner(existing().ownerId);
+    }
+
+    match /weakTopics/{topicId} {
+      allow get: if isValidId(topicId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(topicId)
+        && isValidWeakTopic(incoming(), topicId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/studySets/$(incoming().studySetId))
+        && get(/databases/$(database)/documents/studySets/$(incoming().studySetId)).data.ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(topicId)
+        && isOwner(existing().ownerId)
+        && isValidWeakTopic(incoming(), topicId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().studySetId == existing().studySetId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['missCount', 'userAnswer', 'resolved', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['resolved', 'updatedAt'])
+        );
+      allow delete: if isValidId(topicId) && isOwner(existing().ownerId);
+    }
+
+    match /questionRatings/{ratingId} {
+      allow get: if isValidId(ratingId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(ratingId)
+        && isValidQuestionRating(incoming(), ratingId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/studySets/$(incoming().studySetId))
+        && get(/databases/$(database)/documents/studySets/$(incoming().studySetId)).data.ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(ratingId)
+        && isOwner(existing().ownerId)
+        && isValidQuestionRating(incoming(), ratingId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().studySetId == existing().studySetId
+        && incoming().questionId == existing().questionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'note', 'updatedAt']);
+      allow delete: if isValidId(ratingId) && isOwner(existing().ownerId);
+    }
+  }
+}

@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated learner profile without public PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "StudySet": {
+      "title": "StudySet",
+      "description": "Processed notes, chunks, AI summary, flashcards, and quiz items owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["pdf", "text", "ocr", "sample"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "cleanedText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80000
+        },
+        "chunkCount": {
+          "type": "integer"
+        },
+        "chunks": {
+          "type": "array",
+          "description": "Up to 50 text chunks for study and retrieval."
+        },
+        "summary": {
+          "type": "object",
+          "description": "Structured key-point summary."
+        },
+        "flashcards": {
+          "type": "array",
+          "description": "Up to 30 generated flashcards."
+        },
+        "quizQuestions": {
+          "type": "array",
+          "description": "Up to 30 generated multiple-choice questions."
+        },
+        "knownFlashcardIds": {
+          "type": "array",
+          "description": "Up to 30 flashcard IDs marked as mastered."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "sourceType",
+        "difficulty",
+        "cleanedText",
+        "chunkCount",
+        "chunks",
+        "summary",
+        "flashcards",
+        "quizQuestions",
+        "knownFlashcardIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeakTopic": {
+      "title": "WeakTopic",
+      "description": "Missed quiz question tracked for targeted weak-topic revision.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studySetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studySetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "correctAnswer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "userAnswer": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "missCount": {
+          "type": "integer"
+        },
+        "resolved": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "studySetId",
+        "studySetTitle",
+        "topic",
+        "question",
+        "correctAnswer",
+        "userAnswer",
+        "explanation",
+        "missCount",
+        "resolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestionRating": {
+      "title": "QuestionRating",
+      "description": "Human accuracy evaluation rating for a generated quiz or flashcard question.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studySetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "questionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "rating": {
+          "type": "string",
+          "enum": ["accurate", "partial", "inaccurate"]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "studySetId",
+        "questionId",
+        "questionText",
+        "rating",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile documents."
+    },
+    "/studySets/{setId}": {
+      "schema": { "$ref": "#/entities/StudySet" },
+      "description": "User-owned study sets containing cleaned text, chunks, summary, flashcards, and quiz items."
+    },
+    "/weakTopics/{topicId}": {
+      "schema": { "$ref": "#/entities/WeakTopic" },
+      "description": "Wrong quiz answers tracked for targeted revision."
+    },
+    "/questionRatings/{ratingId}": {
+      "schema": { "$ref": "#/entities/QuestionRating" },
+      "description": "Accuracy evaluation ratings for generated questions."
+    }
+  }
+}
